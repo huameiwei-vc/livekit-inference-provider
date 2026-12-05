@@ -248,7 +248,7 @@ describe("mergeListedModels", () => {
     expect(out["next-model"]).toBeDefined();
     expect(out["next-model"].id).toBe("acme/next-model");
     expect(out["next-model"].limit.context).toBe(128000);
-    // 价格未知就不写，让 magpie 去查 models.dev，而不是按 0 当免费算
+    // 价格未知就不写，让宿主去查 models.dev，而不是按 0 当免费算
     expect(out["next-model"].cost).toBeUndefined();
   });
 

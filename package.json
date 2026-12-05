@@ -1,7 +1,7 @@
 {
   "name": "magpie-livekit-auth",
   "version": "0.3.1",
-  "description": "LiveKit Inference as a magpie / OpenCode provider: DeepSeek, GPT, Gemini, Kimi and Grok behind one LiveKit API key",
+  "description": "LiveKit Inference as an OpenCode / coding-agent provider: DeepSeek, GPT, Gemini, Kimi and Grok behind one LiveKit API key",
   "type": "module",
   "main": "./index.mjs",
   "exports": {
@@ -16,16 +16,15 @@
   "keywords": [
     "opencode",
     "opencode-plugin",
-    "magpie",
     "livekit",
     "deepseek"
   ],
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/huameiwei-vc/magpie-livekit-auth.git"
+    "url": "git+https://github.com/huameiwei-vc/livekit-inference-provider.git"
   },
-  "homepage": "https://github.com/huameiwei-vc/magpie-livekit-auth",
+  "homepage": "https://github.com/huameiwei-vc/livekit-inference-provider",
   "engines": {
     "bun": ">=1.0"
   },

@@ -1,7 +1,7 @@
 /**
- * magpie / OpenCode 供应商插件：LiveKit Inference
+ * OpenCode 供应商插件：LiveKit Inference
  *
- * 用一把 LiveKit API Key + Secret，在 magpie 里换来一组模型：
+ * 用一把 LiveKit API Key + Secret，换来一组模型：
  * DeepSeek V4.1 Flash、GPT-6 Luna、Gemini 3.8 Flash、Kimi K2.6、Grok 4.7。
  *
  * 原理：LiveKit 的 key/secret 不能直接当 Bearer 令牌用，每个请求要现签一张
@@ -20,10 +20,10 @@ const TOKEN_TTL_SEC = 600; // 10 分钟，够一次请求链
 const KIMI_MIN_BUDGET = 8000;
 
 /**
- * 模型表：key 是 magpie 里显示的名字，id 是真正发给网关的名字。
+ * 模型表：key 是界面上显示的名字，id 是真正发给网关的名字。
  *
  * cost 是 LiveKit Inference 价目表上的价格，美元/百万 token，四项缺一不可；
- * magpie 靠它算每次调用的花费，不写就全按 0 算。抓取日期 2026-11-28，
+ * 宿主靠它算每次调用的花费，不写就全按 0 算。抓取日期 2026-11-28，
  * 来源 https://livekit.com/pricing/inference —— LiveKit 调价时改这里。
  * 思考 token 按输出价计费（LiveKit 的 completion_tokens 已包含它）。
  * Kimi 的缓存读取价 LiveKit 标 N/A，按 0 记。
@@ -200,7 +200,7 @@ function mergeListedModels(known, ids) {
     const key = String(id).split("/").pop() || id;
     if (out[key]) continue;
     // 上游没给窗口大小，只能给个保守值；至少模型能用。
-    // 价格也不写：不知道就留给 magpie 按 models.dev 的价格算，好过写 0 当免费
+    // 价格也不写：不知道就留给宿主按 models.dev 的价格算，好过写 0 当免费
     out[key] = {
       name: key,
       id,
@@ -215,7 +215,7 @@ function mergeListedModels(known, ids) {
   return Object.keys(out).length ? out : known;
 }
 
-/** magpie 的供应商声明：没人登录时也要有模型可选 */
+/** 供应商声明：没人登录时也要有模型可选 */
 async function config(cfg) {
   cfg.provider ??= {};
   cfg.provider[PROVIDER] ??= {
@@ -249,7 +249,7 @@ const auth = {
             (v ?? "").trim().length >= 32 ? undefined : "Secret 看起来不完整（通常 40 位以上）",
         },
       ],
-      // 登录时不发请求验真——那会花额度。真验留给 `magpie provider test`
+      // 登录时不发请求验真——那会花额度。真验留给宿主的 provider test
       async authorize(inputs) {
         const apiKey = (inputs?.apiKey ?? "").trim();
         const secret = (inputs?.secret ?? "").trim();
@@ -325,7 +325,7 @@ const auth = {
   },
 
   /**
-   * magpie 的额度面板。
+   * 额度面板。
    * LiveKit 没有余额接口（/v1/models 返回 {}），所以这里发一个
    * max_completion_tokens=1 的探针，从响应头读 LiveKit 自己公布的数字：
    *   X-Livekit-Inference-Credits-Limit / -Used      （有才是真余额）
@@ -444,10 +444,10 @@ const provider = {
 const server = async () => ({ config, auth, provider });
 
 // 只导出 default 对象（OpenCode v1 形式）。
-// 注意：不要再导出别的函数，否则 magpie 会把每个导出函数都当成一个插件去加载。
+// 注意：不要再导出别的函数，否则宿主会把每个导出函数都当成一个插件去加载。
 export default { id: "livekit", server };
 
-/** 单元测试用的口子（magpie 只把导出的函数当插件，对象不受影响） */
+/** 单元测试用的口子（宿主只把导出的函数当插件，对象不受影响） */
 export const _internal = {
   signToken,
   normalizeBody,
