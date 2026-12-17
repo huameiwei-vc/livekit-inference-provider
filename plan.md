@@ -56,15 +56,18 @@ magpie-livekit-auth/
 - [x] 14 移除 deepseek-v4-pro（实测回退到 Gemma 4 31B）
 - [ ] 10 服务器验收（用户执行）
 
-## 模型表（2026-11-21）
+## 模型表
 
-| key | API id | context | output |
-|---|---|---|---|
-| deepseek-v4.1-flash | deepseek-ai/deepseek-v4.1-flash | 1048576 | 384000 |
-| gpt-6-luna | openai/gpt-6-luna | 1050000 | 128000 |
-| gemini-3.8-flash | google/gemini-3.8-flash | 1048576 | 65536 |
-| kimi-k2.6 | moonshotai/kimi-k2.6 | 262144 | 262144 |
-| grok-4.7 | xai/grok-4.7 | 524288 | 131072 |
+`models.mjs` 由 `scripts/sync-models.mjs` 从上游生成，不再手写：目录/上下架取自 docs，
+价格与推理标记取自价格页内嵌目录，context/output 取自 models.dev。45 条（2026-12-17）。
+
+规则：RETIRED、退役日期已过、一周内要下架的不上；DEPRECATED 但退役日期在 7 天之后的上
+（GPT-4.1/4o 的 azure 还能用到 2027）。同名 key 撞车时保留先出现的（新 id 在前）。
+
+人工覆盖只有两处，写在脚本的 `OVERRIDES` 里：
+
+- `deepseek-v4.1-flash` 这条 key 不跟着 id 改成 `-1017`（用户的配置存的是 key）
+- 2026-11 实测过的 5 个模型，窗口和 reasoning_effort 档位沿用实测值，其余留空
 
 ## 验收
 
@@ -81,6 +84,6 @@ magpie provider test livekit
 |---|---|
 | $2.50 试用额度很快烧完 | README 大字说明，不推荐当主力 |
 | 并发 5，agent 并行会 429 | maxConcurrency 5，透传 429 让 magpie 切号 |
-| 模型每月下架 | 模型表标注日期，下架改一行 |
+| 模型每月下架 | `npm run sync-models` 重新生成，弃用/过期自动剔除 |
 | 供应商固定头 2027-03 废弃 | 不使用 |
 | Kimi 空回答 | 8000 兜底 |

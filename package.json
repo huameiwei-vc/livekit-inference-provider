@@ -10,6 +10,7 @@
   },
   "files": [
     "index.mjs",
+    "models.mjs",
     "README.md",
     "LICENSE"
   ],
@@ -29,7 +30,9 @@
     "bun": ">=1.0"
   },
   "scripts": {
-    "test": "bun test"
+    "test": "bun test",
+    "sync-models": "node scripts/sync-models.mjs --write",
+    "probe-effort": "node scripts/probe-effort.mjs"
   },
   "magpie": {
     "maxConcurrency": 5,

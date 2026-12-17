@@ -91,10 +91,17 @@ describe("normalizeBody", () => {
 });
 
 describe("模型表", () => {
-  test("五条，且 key 与 API id 分离", () => {
-    expect(Object.keys(MODELS)).toHaveLength(5);
-    expect(MODELS["deepseek-v4.1-flash"].id).toBe("deepseek-ai/deepseek-v4.1-flash");
+  test("key 与 API id 分离，DeepSeek 指向接班的 1017", () => {
+    expect(MODELS["deepseek-v4.1-flash"].id).toBe("deepseek-ai/deepseek-v4.1-flash-1017");
     expect(MODELS["kimi-k2.6"].id).toBe("moonshotai/kimi-k2.6");
+    expect(Object.keys(MODELS).length).toBeGreaterThan(20);
+  });
+
+  test("没有已下架的 id 混进来", () => {
+    const ids = Object.values(MODELS).map((m) => m.id);
+    for (const dead of ["deepseek-ai/deepseek-v4.1-flash", "deepseek-ai/deepseek-v4-pro", "google/gemini-3.7-flash"]) {
+      expect(ids).not.toContain(dead);
+    }
   });
 
   test("每条都有上下文、输出上限和工具调用", () => {
@@ -102,7 +109,7 @@ describe("模型表", () => {
       expect(m.limit.context).toBeGreaterThan(0);
       expect(m.limit.output).toBeGreaterThan(0);
       expect(m.tool_call).toBe(true);
-      expect(m.reasoning).toBe(true);
+      expect(typeof m.reasoning).toBe("boolean");
       expect(typeof m.name).toBe("string");
       expect(m.name.length).toBeLessThanOrEqual(80);
       if (!key) throw new Error("unreachable");
@@ -122,7 +129,7 @@ describe("模型表", () => {
     }
   });
 
-  test("价格与 LiveKit 价目表一致（2026-11-28）", () => {
+  test("价格与 LiveKit 价目表一致（2026-12-17）", () => {
     expect(MODELS["gemini-3.8-flash"].cost).toEqual({ input: 0.75, output: 3.75, cache_read: 0.075, cache_write: 0 });
     expect(MODELS["deepseek-v4.1-flash"].cost).toEqual({ input: 0.3, output: 1.2, cache_read: 0.007, cache_write: 0 });
     expect(MODELS["kimi-k2.6"].cost.input).toBe(0.95);
@@ -130,8 +137,20 @@ describe("模型表", () => {
     expect(MODELS["gpt-6-luna"].cost.output).toBe(0.5);
   });
 
-  test("已回退到 Gemma 的 v4-pro 不在列表里", () => {
+  test("已回退到 Gemma 的 v4-pro 不在列表里（12-18 下架）", () => {
     expect(MODELS["deepseek-v4-pro"]).toBeUndefined();
+  });
+
+  test("thinking 档位来自实测：网关拒绝的模型不给选项", () => {
+    // 2026-12-17 实测：这两个模型对任何 reasoning_effort 都回 400
+    expect(MODELS["grok-4.20-0309-reasoning"].variants).toEqual({});
+    expect(MODELS["grok-4.20-0309-non-reasoning"].variants).toEqual({});
+    // Gemma 只有一个开关，没有多档
+    expect(MODELS["gemma-4-31b-it"].variants).toEqual({});
+    // docs 说 GPT-6.2 多一个 xhigh
+    expect(Object.keys(MODELS["gpt-6.2-sol"].variants)).toEqual(["low", "medium", "high", "xhigh"]);
+    // 11 月实测过的五个保留原档位
+    expect(Object.keys(MODELS["gpt-6-luna"].variants)).toEqual(["minimal", "low", "medium", "high"]);
   });
 });
 
@@ -149,7 +168,7 @@ describe("插件钩子", () => {
     await hooks.config(cfg);
     expect(cfg.provider.livekit.name).toBe("LiveKit");
     expect(cfg.provider.livekit.api).toContain("agent-gateway.livekit.cloud");
-    expect(Object.keys(cfg.provider.livekit.models)).toHaveLength(5);
+    expect(Object.keys(cfg.provider.livekit.models)).toEqual(Object.keys(MODELS));
   });
 
   test("config 不覆盖用户已配置的供应商", async () => {
@@ -239,12 +258,12 @@ describe("mergeListedModels", () => {
   });
 
   test("目录里有的保留，已下架的丢掉", () => {
-    const out = mergeListedModels(MODELS, ["deepseek-ai/deepseek-v4.1-flash"]);
+    const out = mergeListedModels(MODELS, ["deepseek-ai/deepseek-v4.1-flash-1017"]);
     expect(Object.keys(out)).toEqual(["deepseek-v4.1-flash"]);
   });
 
   test("目录里的新模型被补进来，带保守上限，但不瞎标价格", () => {
-    const out = mergeListedModels(MODELS, ["deepseek-ai/deepseek-v4.1-flash", "acme/next-model"]);
+    const out = mergeListedModels(MODELS, ["deepseek-ai/deepseek-v4.1-flash-1017", "acme/next-model"]);
     expect(out["next-model"]).toBeDefined();
     expect(out["next-model"].id).toBe("acme/next-model");
     expect(out["next-model"].limit.context).toBe(128000);
@@ -269,7 +288,7 @@ describe("provider.models", () => {
         { models: _internal.MODELS },
         { auth: { type: "api", key: "testkey123", metadata: { secret: "s".repeat(40) } } },
       );
-      expect(Object.keys(out)).toHaveLength(5);
+      expect(Object.keys(out)).toEqual(Object.keys(MODELS));
     } finally {
       globalThis.fetch = original;
     }
@@ -278,7 +297,7 @@ describe("provider.models", () => {
   test("未登录时直接返回本地表，不发请求", async () => {
     const hooks = await plugin.server();
     const out = await hooks.provider.models({ models: _internal.MODELS }, {});
-    expect(Object.keys(out)).toHaveLength(5);
+    expect(Object.keys(out)).toEqual(Object.keys(MODELS));
   });
 });
 
